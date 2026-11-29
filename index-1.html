@@ -1,0 +1,671 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cogito — ديكارت ضد هيوم</title>
+<style>
+*{box-sizing:border-box;}
+body{
+  margin:0;
+  background:#ffffff;
+  color:#1a1a1a;
+  font-family:Georgia,'Times New Roman',serif;
+  min-height:100vh;
+}
+.wrap{max-width:980px;margin:0 auto;padding:18px 16px 60px;}
+h1{
+  color:#e58aa0;
+  border:1px solid #f4a7b9;
+  padding:10px 14px;
+  font-size:1.8rem;
+  margin:0 0 6px;
+}
+.sub{
+  color:#e58aa0;
+  font-style:italic;
+  margin:0 0 16px;
+  font-size:1.05rem;
+}
+.card{
+  border:1px solid #f4a7b9;
+  padding:16px;
+  margin-bottom:16px;
+}
+.btn{
+  background:#7a1f1f;
+  color:#ffffff;
+  border:none;
+  padding:10px 18px;
+  font-size:1rem;
+  font-family:inherit;
+  cursor:pointer;
+  margin:4px;
+}
+.btn:hover{background:#5c1717;}
+.btn.alt{background:#e58aa0;}
+.btn.alt:hover{background:#f4a7b9;color:#1a1a1a;}
+.side-pick{display:flex;gap:14px;flex-wrap:wrap;margin-top:10px;}
+.side-card{
+  flex:1;
+  min-width:220px;
+  border:2px solid #f4a7b9;
+  padding:16px;
+  text-align:center;
+  cursor:pointer;
+  background:#ffffff;
+}
+.side-card:hover{background:#fdeef2;}
+.side-card h3{margin:4px 0;color:#7a1f1f;}
+.screen{display:none;}
+.screen.active{display:block;}
+.layout{
+  display:flex;
+  gap:20px;
+  flex-wrap:wrap;
+  align-items:flex-start;
+}
+.board-col{flex:0 0 auto;}
+.quiz-col{
+  flex:1;
+  min-width:260px;
+  background:#fdeef2;
+  border:1px solid #f4a7b9;
+  padding:14px;
+}
+.board{
+  display:grid;
+  grid-template-columns:repeat(8,44px);
+  grid-template-rows:repeat(8,44px);
+  border:2px solid #1a1a1a;
+}
+.sq{
+  width:44px;height:44px;
+  display:flex;align-items:center;justify-content:center;
+  font-size:30px;
+  user-select:none;
+}
+.sq.light{background:#ffffff;}
+.sq.dark{background:#f4a7b9;}
+.sq.lastmove{box-shadow:inset 0 0 0 3px #7a1f1f;}
+.status{
+  font-size:0.95rem;
+  margin-bottom:10px;
+  color:#7a1f1f;
+  min-height:1.3em;
+}
+.qtext{font-size:1.05rem;margin-bottom:12px;line-height:1.5;}
+.answers{display:flex;flex-direction:column;gap:8px;}
+.ansbtn{
+  background:#ffffff;
+  border:1px solid #e58aa0;
+  padding:10px;
+  text-align:start;
+  cursor:pointer;
+  font-family:inherit;
+  font-size:0.95rem;
+}
+.ansbtn:hover{background:#fdeef2;}
+.ansbtn:disabled{cursor:default;opacity:0.6;}
+.ansbtn.correctmark{border-color:#7a1f1f;background:#f4a7b9;}
+.progress{font-size:0.85rem;color:#e58aa0;margin-bottom:8px;}
+.endbox{text-align:center;}
+.endbox h2{color:#7a1f1f;}
+footer{text-align:center;color:#e58aa0;font-size:0.8rem;margin-top:30px;}
+@media (max-width:600px){
+  .board{grid-template-columns:repeat(8,36px);grid-template-rows:repeat(8,36px);}
+  .sq{width:36px;height:36px;font-size:24px;}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div id="screen-start" class="screen active">
+    <h1 id="t-title">كوجيتو</h1>
+    <p class="sub" id="t-subtitle">نزاع فلسفي على رقعة شطرنج</p>
+    <div class="card">
+      <p id="t-intro">اختر الجانب الذي تدافع عنه. اجاباتك الصحيحة في النقاش تقود افضل الحركات، اما الاجابات الخاطئة فتقود الى اسوئها.</p>
+      <div class="side-pick">
+        <div class="side-card" id="pickDescartes">
+          <h3 id="t-pickD">ديكارت</h3>
+          <p id="t-pickD-d">العقل جوهر مفكر، الافكار الفطرية، اليقين عبر الحدس</p>
+        </div>
+        <div class="side-card" id="pickHume">
+          <h3 id="t-pickH">هيوم</h3>
+          <p id="t-pickH-d">التجربة اساس المعرفة، الذات حزمة من الانطباعات</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="screen-game" class="screen">
+    <h1 id="t-title2">كوجيتو</h1>
+    <div class="status" id="statusLine"></div>
+    <div class="layout">
+      <div class="board-col">
+        <div class="board" id="board"></div>
+      </div>
+      <div class="quiz-col">
+        <div class="progress" id="progressLine"></div>
+        <div class="qtext" id="qtext"></div>
+        <div class="answers" id="answers"></div>
+      </div>
+    </div>
+  </div>
+
+  <div id="screen-end" class="screen">
+    <div class="card endbox">
+      <h2 id="endTitle"></h2>
+      <p id="endText"></p>
+      <button class="btn" id="restartBtn"></button>
+    </div>
+  </div>
+
+  <footer>Hanane AitElHaj — hanaCreates</footer>
+</div>
+
+<script>
+const TXT = {
+  yourTurn:"دورك: اجب على السؤال لتحدد حركتك",
+  oppTurn:"خصمك يفكر في حركته...",
+  checkmateWin:"كش ملك! لقد فزت بالنقاش",
+  checkmateLose:"كش ملك! خسرت النقاش",
+  stalemate:"تعادل: لا حركة قانونية متاحة لاحد",
+  outOfQuestions:"انتهت الاسئلة",
+  winByArg:"فزت بقوة حججك",
+  loseByArg:"خسرت النقاش، كانت حججك اضعف",
+  draw:"تعادل في النقاش",
+};
+function progress(n,total){ return "السؤال "+n+" من "+total; }
+
+const QUESTIONS = [
+{
+  ar:"خصمك يسالك: ما هو الاساس الذي يجعل معرفتنا يقينية؟",
+  descartes:[
+    {q:"best", ar:"الفكر ذاته لا يمكن الشك فيه: انا افكر اذن انا موجود، وهذا اساس كل يقين"},
+    {q:"mid", ar:"الحواس تعطينا يقينا كافيا في اغلب الاحيان"},
+    {q:"bad", ar:"لا يوجد يقين اصلا، كل شيء وهم"}
+  ],
+  hume:[
+    {q:"best", ar:"اليقين المطلق غير ممكن، معرفتنا تقوم على العادة والتكرار في التجربة"},
+    {q:"mid", ar:"العقل وحده يستطيع احيانا ان يصل الى يقين تام"},
+    {q:"bad", ar:"اليقين ياتي فقط من جوهر مفكر ثابت داخلنا"}
+  ]
+},
+{
+  ar:"خصمك يسالك: هل العقل والجسد شيئان منفصلان؟",
+  descartes:[
+    {q:"best", ar:"نعم، العقل جوهر مفكر غير ممتد، والجسد جوهر ممتد، وهما متمايزان حقا"},
+    {q:"mid", ar:"العقل والجسد مرتبطان لكن يمكن تصور احدهما دون الاخر في بعض الاحيان"},
+    {q:"bad", ar:"العقل مجرد وظيفة للجسد ولا وجود مستقل له"}
+  ],
+  hume:[
+    {q:"best", ar:"لا نملك اي تجربة حسية تثبت وجود جوهر مفكر منفصل عن الجسد"},
+    {q:"mid", ar:"ربما يوجد فصل لكن لا يمكن اثباته بالتجربة"},
+    {q:"bad", ar:"العقل جوهر مستقل تماما ويمكن اثبات ذلك بالحدس وحده"}
+  ]
+},
+{
+  ar:"خصمك يسالك: من اين تاتي افكارنا؟",
+  descartes:[
+    {q:"best", ar:"بعض الافكار فطرية، موجودة في العقل قبل اي تجربة حسية"},
+    {q:"mid", ar:"معظم الافكار من التجربة لكن قليل منها قد يكون فطريا"},
+    {q:"bad", ar:"كل الافكار بلا استثناء تاتي من الحواس فقط"}
+  ],
+  hume:[
+    {q:"best", ar:"كل فكرة هي نسخة باهتة عن انطباع حسي سابق، لا وجود لافكار فطرية"},
+    {q:"mid", ar:"بعض الافكار المعقدة قد تبدو فطرية لكنها في الاصل من التجربة"},
+    {q:"bad", ar:"العقل يصنع افكاره بمعزل تام عن اي انطباع حسي"}
+  ]
+},
+{
+  ar:"خصمك يسالك: هل توجد ذات ثابتة تجمع تجاربك؟",
+  descartes:[
+    {q:"best", ar:"نعم، الانا المفكرة هي جوهر ثابت يبقى هو نفسه عبر الزمن"},
+    {q:"mid", ar:"الذات تتغير قليلا لكن جوهرها الاساسي يبقى"},
+    {q:"bad", ar:"لا وجود لذات من الاساس، فقط فوضى من الاحاسيس"}
+  ],
+  hume:[
+    {q:"best", ar:"عندما افتش في داخلي لا اجد سوى حزمة من الانطباعات المتغيرة، لا جوهر ثابت"},
+    {q:"mid", ar:"يبدو ان هناك استمرارية لكنها قد تكون وهما ناتجا عن الذاكرة"},
+    {q:"bad", ar:"الذات جوهر روحي ثابت تماما كما يقول من يدافع عن الفطرة"}
+  ]
+},
+{
+  ar:"خصمك يسالك: كيف نفهم العلاقة بين السبب والنتيجة؟",
+  descartes:[
+    {q:"best", ar:"العقل يدرك بالحدس ان لكل نتيجة سببا كافيا، وهذا مبدا عقلي واضح ومتميز"},
+    {q:"mid", ar:"نلاحظ الاسباب عادة لكن لسنا متاكدين دائما من ضرورتها"},
+    {q:"bad", ar:"لا علاقة منطقية بين الاسباب والنتائج اطلاقا ولا يمكن التفكير فيها"}
+  ],
+  hume:[
+    {q:"best", ar:"لا ندرك الضرورة بين السبب والنتيجة، بل نعتاد على رؤيتهما مقترنين فنفترض رابطا"},
+    {q:"mid", ar:"العادة تقودنا لكن قد يوجد ايضا رابط عقلي خفي لا نراه"},
+    {q:"bad", ar:"السببية حقيقة عقلية واضحة ومتميزة يدركها الحدس مباشرة"}
+  ]
+},
+{
+  ar:"خصمك يسالك: هل للحيوانات وعي وعقل مثل الانسان؟",
+  descartes:[
+    {q:"best", ar:"لا، الحيوانات مجرد آلات معقدة تتحرك بدون تفكير حقيقي، فالعقل خاص بالانسان"},
+    {q:"mid", ar:"ربما تملك شكلا بسيطا من الاحساس لكن بلا عقل مفكر حقيقي"},
+    {q:"bad", ar:"الحيوانات تفكر تماما كالانسان ولها نفس جوهر العقل"}
+  ],
+  hume:[
+    {q:"best", ar:"الحيوانات تتعلم من التجربة وتكون توقعات بالعادة تماما كالبشر، فلا فرق جوهري"},
+    {q:"mid", ar:"هناك تشابه في الاحساس لكن قدرة الاستدلال عند الانسان اوسع بكثير"},
+    {q:"bad", ar:"الحيوانات مجرد آلات بلا اي احساس او تعلم من التجربة"}
+  ]
+},
+{
+  ar:"خصمك يسالك: كيف نعرف ان العالم الخارجي موجود حقا؟",
+  descartes:[
+    {q:"best", ar:"لان الله كامل وصادق فلن يخدعنا، وهذا يضمن ان ادراكاتنا الواضحة تطابق عالما خارجيا حقيقيا"},
+    {q:"mid", ar:"الحواس عادة صادقة ولو انها قد تخطئ في حالات نادرة"},
+    {q:"bad", ar:"لا يمكن ابدا معرفة ان كان العالم الخارجي موجودا"}
+  ],
+  hume:[
+    {q:"best", ar:"لا يمكن اثبات وجود العالم الخارجي بالعقل، لكننا نؤمن به بشكل طبيعي بفعل العادة"},
+    {q:"mid", ar:"الايمان بالعالم الخارجي مفيد عمليا وان لم يكن مؤكدا تماما"},
+    {q:"bad", ar:"يمكن اثبات العالم الخارجي بشكل قاطع عبر صدق الله"}
+  ]
+},
+{
+  ar:"خصمك يسالك: هل الارادة الحرة حقيقية ام ان افعالنا محكومة بالضرورة؟",
+  descartes:[
+    {q:"best", ar:"الارادة حرة تماما وقدرة مستقلة للعقل على الاختيار بمعزل عن الجسد"},
+    {q:"mid", ar:"الارادة حرة لكنها تتاثر كثيرا بانفعالات الجسد"},
+    {q:"bad", ar:"لا وجود للارادة اصلا، كل شيء عشوائي تماما"}
+  ],
+  hume:[
+    {q:"best", ar:"افعالنا تتبع دوافعنا وطباعنا بنفس انتظام العلاقة السببية في الطبيعة، فالحرية المطلقة وهم"},
+    {q:"mid", ar:"نشعر بالحرية لكن هذا الشعور قد يكون مجرد انطباع غير دقيق"},
+    {q:"bad", ar:"الارادة مستقلة تماما عن اي سبب او دافع"}
+  ]
+},
+{
+  ar:"خصمك يسالك: ما قيمة الشك في طريق المعرفة؟",
+  descartes:[
+    {q:"best", ar:"الشك المنهجي اداة: نشك في كل شيء ممكن حتى نصل الى اساس لا يقبل الشك"},
+    {q:"mid", ar:"الشك مفيد احيانا لكن يجب ان لا نطيل فيه كثيرا"},
+    {q:"bad", ar:"الشك عديم الفائدة ويجب تجنبه كليا"}
+  ],
+  hume:[
+    {q:"best", ar:"الشك المعتدل ضروري ليذكرنا بحدود العقل، لكن الحياة العملية تتطلب العودة الى الاعتقاد الطبيعي"},
+    {q:"mid", ar:"الشك مفيد فقط في النقاشات الفلسفية لا في الحياة اليومية"},
+    {q:"bad", ar:"يجب الشك في كل شيء الى الابد دون العودة لاي اعتقاد"}
+  ]
+},
+{
+  ar:"خصمك يسالك: هل يمكن للعقل وحده، بدون تجربة، ان يكتشف حقائق عن العالم؟",
+  descartes:[
+    {q:"best", ar:"نعم، الحدس العقلي يكشف حقائق واضحة ومتميزة مستقلة عن الحواس المخادعة"},
+    {q:"mid", ar:"العقل يساعد كثيرا لكن التجربة تبقى مفيدة في اغلب الامور"},
+    {q:"bad", ar:"العقل عاجز تماما ولا فائدة منه بدون الحواس"}
+  ],
+  hume:[
+    {q:"best", ar:"كل معرفة بالواقع تقوم على التجربة، والعقل وحده يعطينا فقط علاقات بين الافكار لا حقائق عن العالم"},
+    {q:"mid", ar:"الرياضيات تظهر ان العقل وحده قد يكشف بعض الحقائق لكن ليس عن الواقع الخارجي"},
+    {q:"bad", ar:"العقل وحده كاف تماما لاكتشاف كل حقائق الطبيعة"}
+  ]
+},
+{
+  ar:"خصمك يسالك: كيف نفسر استمرار هويتك كشخص واحد عبر السنين؟",
+  descartes:[
+    {q:"best", ar:"لان الانا المفكرة جوهر واحد غير قابل للانقسام، يبقى نفسه عبر الزمن رغم تغير الجسد"},
+    {q:"mid", ar:"الهوية تبقى غالبا نفسها لكن قد تتاثر بتغيرات الجسد والذاكرة"},
+    {q:"bad", ar:"لا وجود لهوية ثابتة اصلا، انت شخص مختلف كل لحظة بلا اي رابط"}
+  ],
+  hume:[
+    {q:"best", ar:"الهوية الشخصية وهم تصنعه الذاكرة والخيال لربط سلسلة من الانطباعات المتغيرة، لا جوهر واحد وراءها"},
+    {q:"mid", ar:"نشعر باستمرارية قوية لكنها مبنية على عادة الذاكرة اكثر من حقيقة ثابتة"},
+    {q:"bad", ar:"الهوية الشخصية جوهر روحي ثابت تماما كما يدعي انصار الفطرة"}
+  ]
+},
+{
+  ar:"خصمك يسالك: ما الذي يجعل حجة فلسفية مقنعة في النهاية؟",
+  descartes:[
+    {q:"best", ar:"وضوحها وتميزها امام العقل، فكل ما يُدرك بوضوح وتميز تام يكون صحيحا بالضرورة"},
+    {q:"mid", ar:"الوضوح مهم لكن الاتفاق العام بين الناس يعطي ثقة اضافية"},
+    {q:"bad", ar:"اي حجة مقنعة بغض النظر عن وضوحها طالما قيلت بثقة"}
+  ],
+  hume:[
+    {q:"best", ar:"توافقها مع التجربة المتكررة وقدرتها على توجيه الحياة العملية بنجاح"},
+    {q:"mid", ar:"الاتساق المنطقي الداخلي للحجة مهم ايضا ولو لم يستند الى تجربة مباشرة"},
+    {q:"bad", ar:"فقط اليقين العقلي الخالص بمعزل عن اي تجربة هو ما يجعل الحجة صحيحة"}
+  ]
+}
+];
+
+let state = {
+  side: null,
+  board: null,
+  turn: 'w',
+  qIndex: 0,
+  usedQuestions: [],
+  lastMove: null,
+  gameOver: false
+};
+
+function freshBoard(){
+  const b = Array.from({length:8},()=>Array(8).fill(null));
+  const back = ['R','N','B','Q','K','B','N','R'];
+  for(let c=0;c<8;c++){
+    b[0][c] = 'b'+back[c];
+    b[1][c] = 'bP';
+    b[6][c] = 'wP';
+    b[7][c] = 'w'+back[c];
+  }
+  return b;
+}
+function inB(r,c){return r>=0&&r<8&&c>=0&&c<8;}
+function colorOf(p){return p?p[0]:null;}
+function typeOf(p){return p?p[1]:null;}
+function opp(c){return c==='w'?'b':'w';}
+function cloneBoard(b){return b.map(row=>row.slice());}
+
+function pseudoMoves(board,r,c){
+  const p = board[r][c];
+  if(!p) return [];
+  const color = colorOf(p), type = typeOf(p);
+  const moves = [];
+  const add=(tr,tc,opts)=>{ if(inB(tr,tc)) moves.push(Object.assign({fr:r,fc:c,tr,tc},opts||{})); };
+  if(type==='P'){
+    const dir = color==='w'? -1:1;
+    const startRow = color==='w'?6:1;
+    const promoRow = color==='w'?0:7;
+    if(inB(r+dir,c) && !board[r+dir][c]){
+      add(r+dir,c,{promo: r+dir===promoRow});
+      if(r===startRow && !board[r+2*dir][c]) add(r+2*dir,c,{});
+    }
+    for(const dc of [-1,1]){
+      const tr=r+dir, tc=c+dc;
+      if(inB(tr,tc) && board[tr][tc] && colorOf(board[tr][tc])!==color){
+        add(tr,tc,{promo: tr===promoRow});
+      }
+    }
+  } else if(type==='N'){
+    const offs=[[-2,-1],[-2,1],[-1,-2],[-1,2],[1,-2],[1,2],[2,-1],[2,1]];
+    for(const[dr,dc] of offs){
+      const tr=r+dr, tc=c+dc;
+      if(inB(tr,tc) && (!board[tr][tc] || colorOf(board[tr][tc])!==color)) add(tr,tc,{});
+    }
+  } else if(type==='K'){
+    for(let dr=-1;dr<=1;dr++)for(let dc=-1;dc<=1;dc++){
+      if(dr===0&&dc===0) continue;
+      const tr=r+dr, tc=c+dc;
+      if(inB(tr,tc) && (!board[tr][tc] || colorOf(board[tr][tc])!==color)) add(tr,tc,{});
+    }
+  } else {
+    let dirs=[];
+    if(type==='B') dirs=[[-1,-1],[-1,1],[1,-1],[1,1]];
+    if(type==='R') dirs=[[-1,0],[1,0],[0,-1],[0,1]];
+    if(type==='Q') dirs=[[-1,-1],[-1,1],[1,-1],[1,1],[-1,0],[1,0],[0,-1],[0,1]];
+    for(const[dr,dc] of dirs){
+      let tr=r+dr, tc=c+dc;
+      while(inB(tr,tc)){
+        if(!board[tr][tc]){ add(tr,tc,{}); }
+        else{ if(colorOf(board[tr][tc])!==color) add(tr,tc,{}); break; }
+        tr+=dr; tc+=dc;
+      }
+    }
+  }
+  return moves;
+}
+function allPseudoMoves(board,color){
+  let out=[];
+  for(let r=0;r<8;r++)for(let c=0;c<8;c++){
+    if(board[r][c] && colorOf(board[r][c])===color) out=out.concat(pseudoMoves(board,r,c));
+  }
+  return out;
+}
+function makeMove(board,m){
+  const nb = cloneBoard(board);
+  const p = nb[m.fr][m.fc];
+  nb[m.fr][m.fc]=null;
+  nb[m.tr][m.tc]= m.promo ? colorOf(p)+'Q' : p;
+  return nb;
+}
+function findKing(board,color){
+  for(let r=0;r<8;r++)for(let c=0;c<8;c++) if(board[r][c]===color+'K') return [r,c];
+  return null;
+}
+function isSquareAttacked(board,tr,tc,byColor){
+  const pawnDir = byColor==='w'? 1 : -1;
+  for(const dc of [-1,1]){
+    const r=tr+pawnDir, c=tc+dc;
+    if(inB(r,c) && board[r][c]===byColor+'P') return true;
+  }
+  const knightOffs=[[-2,-1],[-2,1],[-1,-2],[-1,2],[1,-2],[1,2],[2,-1],[2,1]];
+  for(const[dr,dc] of knightOffs){
+    const r=tr+dr,c=tc+dc;
+    if(inB(r,c) && board[r][c]===byColor+'N') return true;
+  }
+  for(let dr=-1;dr<=1;dr++)for(let dc=-1;dc<=1;dc++){
+    if(dr===0&&dc===0) continue;
+    const r=tr+dr,c=tc+dc;
+    if(inB(r,c) && board[r][c]===byColor+'K') return true;
+  }
+  const diag=[[-1,-1],[-1,1],[1,-1],[1,1]];
+  for(const[dr,dc] of diag){
+    let r=tr+dr,c=tc+dc;
+    while(inB(r,c)){
+      if(board[r][c]){
+        if(colorOf(board[r][c])===byColor && (typeOf(board[r][c])==='B'||typeOf(board[r][c])==='Q')) return true;
+        break;
+      }
+      r+=dr;c+=dc;
+    }
+  }
+  const ortho=[[-1,0],[1,0],[0,-1],[0,1]];
+  for(const[dr,dc] of ortho){
+    let r=tr+dr,c=tc+dc;
+    while(inB(r,c)){
+      if(board[r][c]){
+        if(colorOf(board[r][c])===byColor && (typeOf(board[r][c])==='R'||typeOf(board[r][c])==='Q')) return true;
+        break;
+      }
+      r+=dr;c+=dc;
+    }
+  }
+  return false;
+}
+function isInCheck(board,color){
+  const k = findKing(board,color);
+  if(!k) return false;
+  return isSquareAttacked(board,k[0],k[1],opp(color));
+}
+function legalMoves(board,color){
+  const pseudo = allPseudoMoves(board,color);
+  const legal=[];
+  for(const m of pseudo){
+    const nb = makeMove(board,m);
+    if(!isInCheck(nb,color)) legal.push(m);
+  }
+  return legal;
+}
+const VAL={P:1,N:3,B:3,R:5,Q:9,K:0};
+const CENTER_BONUS=[
+  [0,0,0,0,0,0,0,0],
+  [0,0.1,0.1,0.1,0.1,0.1,0.1,0],
+  [0,0.1,0.2,0.2,0.2,0.2,0.1,0],
+  [0,0.1,0.2,0.3,0.3,0.2,0.1,0],
+  [0,0.1,0.2,0.3,0.3,0.2,0.1,0],
+  [0,0.1,0.2,0.2,0.2,0.2,0.1,0],
+  [0,0.1,0.1,0.1,0.1,0.1,0.1,0],
+  [0,0,0,0,0,0,0,0]
+];
+function evaluate(board,color){
+  let score=0;
+  for(let r=0;r<8;r++)for(let c=0;c<8;c++){
+    const p = board[r][c];
+    if(!p) continue;
+    const val = VAL[typeOf(p)] + CENTER_BONUS[r][c];
+    score += (colorOf(p)===color) ? val : -val;
+  }
+  return score;
+}
+function evaluateAfter(board,m,color){
+  const b2 = makeMove(board,m);
+  const oc = opp(color);
+  const oppMoves = legalMoves(b2,oc);
+  if(oppMoves.length===0){
+    if(isInCheck(b2,oc)) return 9999;
+    return 0;
+  }
+  let bestOpp=-Infinity;
+  for(const mv of oppMoves){
+    const b3 = makeMove(b2,mv);
+    const s = evaluate(b3,oc);
+    if(s>bestOpp) bestOpp=s;
+  }
+  return evaluate(b2,color) - bestOpp;
+}
+function chooseMove(board,color,quality){
+  const moves = legalMoves(board,color);
+  if(moves.length===0) return null;
+  const scored = moves.map(m=>({m, s:evaluateAfter(board,m,color)}));
+  scored.sort((a,b)=>a.s-b.s);
+  let idx;
+  if(quality==='bad') idx = 0;
+  else if(quality==='mid') idx = Math.floor((scored.length-1)/2);
+  else idx = scored.length-1;
+  return scored[idx].m;
+}
+
+const PIECE_GLYPH = {
+  wK:'♔',wQ:'♕',wR:'♖',wB:'♗',wN:'♘',wP:'♙',
+  bK:'♚',bQ:'♛',bR:'♜',bB:'♝',bN:'♞',bP:'♟'
+};
+function renderBoard(){
+  const el = document.getElementById('board');
+  el.innerHTML='';
+  const flip = state.side==='b';
+  for(let rr=0;rr<8;rr++){
+    for(let cc=0;cc<8;cc++){
+      const r = flip? 7-rr : rr;
+      const c = flip? 7-cc : cc;
+      const sq = document.createElement('div');
+      const light = (r+c)%2===0;
+      sq.className = 'sq '+(light?'light':'dark');
+      if(state.lastMove && ((state.lastMove.fr===r&&state.lastMove.fc===c)||(state.lastMove.tr===r&&state.lastMove.tc===c))){
+        sq.className+=' lastmove';
+      }
+      const p = state.board[r][c];
+      if(p) sq.textContent = PIECE_GLYPH[p];
+      el.appendChild(sq);
+    }
+  }
+}
+function setStatus(txt){ document.getElementById('statusLine').textContent = txt; }
+function shuffle(arr){
+  const a = arr.slice();
+  for(let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; }
+  return a;
+}
+function showScreen(id){
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+}
+document.getElementById('restartBtn').textContent = "العب من جديد";
+
+function startGame(side){
+  state.side = side;
+  state.board = freshBoard();
+  state.turn = 'w';
+  state.qIndex = 0;
+  state.lastMove = null;
+  state.gameOver = false;
+  showScreen('screen-game');
+  renderBoard();
+  nextTurn();
+}
+document.getElementById('pickDescartes').addEventListener('click', ()=>startGame('w'));
+document.getElementById('pickHume').addEventListener('click', ()=>startGame('b'));
+document.getElementById('restartBtn').addEventListener('click', ()=>showScreen('screen-start'));
+
+function nextTurn(){
+  if(state.gameOver) return;
+  const moves = legalMoves(state.board, state.turn);
+  if(moves.length===0){
+    const checkmated = isInCheck(state.board, state.turn);
+    endGame(checkmated ? 'checkmate' : 'stalemate');
+    return;
+  }
+  if(state.turn === state.side){
+    if(state.qIndex >= QUESTIONS.length){
+      endGame('outOfQuestions');
+      return;
+    }
+    renderQuestion();
+  } else {
+    setStatus(TXT.oppTurn);
+    document.getElementById('qtext').textContent='';
+    document.getElementById('answers').innerHTML='';
+    document.getElementById('progressLine').textContent='';
+    setTimeout(()=>{
+      const m = chooseMove(state.board, state.turn, 'mid');
+      if(m){
+        state.board = makeMove(state.board, m);
+        state.lastMove = m;
+      }
+      renderBoard();
+      state.turn = opp(state.turn);
+      nextTurn();
+    }, 450);
+  }
+}
+function renderQuestion(){
+  setStatus(TXT.yourTurn);
+  const qd = QUESTIONS[state.qIndex];
+  document.getElementById('progressLine').textContent = progress(state.qIndex+1, QUESTIONS.length);
+  document.getElementById('qtext').textContent = qd.ar;
+  const answerSet = state.side==='w' ? qd.descartes : qd.hume;
+  const shuffled = shuffle(answerSet);
+  const box = document.getElementById('answers');
+  box.innerHTML='';
+  shuffled.forEach(a=>{
+    const btn = document.createElement('button');
+    btn.className='ansbtn';
+    btn.textContent = a.ar;
+    btn.addEventListener('click', ()=>onAnswer(a.q));
+    box.appendChild(btn);
+  });
+}
+function onAnswer(quality){
+  document.querySelectorAll('.ansbtn').forEach(b=>b.disabled=true);
+  state.qIndex++;
+  const m = chooseMove(state.board, state.turn, quality);
+  if(m){
+    state.board = makeMove(state.board, m);
+    state.lastMove = m;
+  }
+  renderBoard();
+  state.turn = opp(state.turn);
+  setTimeout(nextTurn, 300);
+}
+function endGame(reason){
+  state.gameOver = true;
+  const S = TXT;
+  let title='', text='';
+  if(reason==='checkmate'){
+    const winnerIsPlayer = state.turn !== state.side;
+    if(winnerIsPlayer){ title=S.checkmateWin; text = S.winByArg; }
+    else { title=S.checkmateLose; text = S.loseByArg; }
+  } else if(reason==='stalemate'){
+    title = S.stalemate; text = S.draw;
+  } else {
+    const sc = evaluate(state.board, state.side);
+    if(sc>1.5){ title=S.outOfQuestions; text=S.winByArg; }
+    else if(sc<-1.5){ title=S.outOfQuestions; text=S.loseByArg; }
+    else { title=S.outOfQuestions; text=S.draw; }
+  }
+  document.getElementById('endTitle').textContent = title;
+  document.getElementById('endText').textContent = text;
+  showScreen('screen-end');
+}
+
+</script>
+</body>
+</html>
